@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- PWA Capabilities -->
+    <link rel="manifest" href="manifest.json">
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then(reg => console.log('Service Worker Registered'))
+                    .catch(err => console.log('Service Worker Failed', err));
+            });
+        }
+    </script><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Legends Print Services - Ticketing System</title>
+    <style>
+        :root {
+            --primary-color: #1e3a8a;
+            --secondary-color: #3b82f6;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-color: #334155;
+            --border-color: #cbd5e1;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            margin-bottom: 30px;
+            border-bottom: 3px solid var(--primary-color);
+            padding-bottom: 15px;
+        }
+
+        .header-title-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .header-logo {
+            height: 75px;
+            width: auto;
+        }
+
+        header h1 {
+            color: var(--primary-color);
+            margin: 0;
+        }
+
+        header p {
+            margin: 8px 0 0 0;
+            color: #64748b;
+            font-style: italic;
+            text-align: center;
+        }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+
+        h2 {
+            margin-top: 0;
+            color: var(--primary-color);
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-family: inherit;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            height: 80px;
+        }
+
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+            font-weight: 600;
+        }
+
+        button:hover {
+            background-color: var(--secondary-color);
+        }
+
+        .search-container {
+            margin-bottom: 20px;
+        }
+
+        .search-bar {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid var(--primary-color);
+            border-radius: 6px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            background-color: #f1f5f9;
+            color: var(--primary-color);
+        }
+
+        /* Clickable Ticket ID Styling */
+        .ticket-id-link {
+            color: var(--secondary-color);
+            text-decoration: underline;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .ticket-id-link:hover {
+            color: var(--primary-color);
+        }
+
+        .status-badge {
+            padding: 6px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+            border: none;
+            cursor: pointer;
+        }
+
+        .status-open { background-color: #fef08a; color: #854d0e; }
+        .status-progress { background-color: #bfdbfe; color: #1e40af; }
+        .status-closed { background-color: #bbf7d0; color: #166534; }
+
+        /* Prevents options from inheriting the main badge color background */
+        .status-badge option {
+            background-color: #ffffff;
+            color: #334155;
+        }
+
+        .delete-btn {
+            background-color: #ef4444;
+            color: white;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            width: auto;
+        }
+        .delete-btn:hover { background-color: #dc2626; }
+
+        /* Modal Overlay & Card Styling */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            position: relative;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            color: #64748b;
+            width: auto;
+            padding: 0;
+        }
+        
+        .modal-field {
+            margin-bottom: 12px;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div class="header-title-container">
+            <img src="no background image.png.png" alt="Legends Print Services Logo" class="header-logo">
+            <h1>Legends Print Services</h1>
+        </div>
+        <p>Internal Ticketing & Issue Tracking System</p>
+    </header>
+
+    <div class="main-layout">
+        <!-- Left Column: Submit Ticket -->
+        <div class="card">
+            <h2>Create New Ticket</h2>
+            <form id="ticketForm">
+                <div class="form-group">
+                    <label for="customerName">Customer / Company Name</label>
+                    <input type="text" id="customerName" required placeholder="e.g. Acme Corp">
+                </div>
+                <div class="form-group">
+                    <label for="jobType">Job Type / Printer Affected</label>
+                    <select id="jobType">
+                        <option value="Binding/Finishing">Binding/Finishing</option>
+                        <option value="Repair / Maintenance">Repair / Maintenance</option>
+                        <option value="Installation">Installation</option>
+                        <option value="Other / General Inquiry">Other / General Inquiry</option>
+                    </select>
+                </div>
+                <!-- Printer Model Field -->
+                <div class="form-group">
+                    <label for="printerModel">Printer Model</label>
+                    <input type="text" id="printerModel" placeholder="e.g. Sharp MX-8081, Lexmark XM1246">
+                </div>
+                <div class="form-group">
+                    <label for="issueDescription">Issue Description</label>
+                    <textarea id="issueDescription" required placeholder="Describe the print or file error..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="priority">Priority</label>
+                    <select id="priority">
+                        <option value="Low">Low</option>
+                        <option value="Medium" selected>Medium</option>
+                        <option value="High">High</option>
+                    </select>
+                </div>
+                <button type="submit">Submit Ticket</button>
+            </form>
+        </div>
+
+        <!-- Right Column: Dashboard & Active Search -->
+        <div class="card">
+            <h2>Ticket Dashboard</h2>
+            
+            <div class="search-container">
+                <input type="text" id="searchBar" class="search-bar" placeholder="🔍 Active Search: Type to filter by ID, Customer, Job, Model, or Status...">
+            </div>
+
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Customer</th>
+                            <th>Job Type</th>
+                            <th>Printer Model</th>
+                            <th>Priority</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ticketTableBody">
+                        <!-- Dynamic content loaded via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Dynamic Ticket Detail Modal -->
+<div id="ticketModal" class="modal-overlay" onclick="closeModal()">
+    <div class="modal-content" onclick="event.stopPropagation()">
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+        <h2 id="modalTicketId" style="color: var(--primary-color); margin-bottom: 15px;">Ticket Details</h2>
+        <div class="modal-field"><strong>Customer:</strong> <span id="modalCustomer"></span></div>
+        <div class="modal-field"><strong>Job Type:</strong> <span id="modalJob"></span></div>
+        <div class="modal-field"><strong>Printer Model:</strong> <span id="modalModel"></span></div>
+        <div class="modal-field"><strong>Priority:</strong> <span id="modalPriority"></span></div>
+        <div class="modal-field"><strong>Status:</strong> <span id="modalStatus"></span></div>
+        <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 15px 0;">
+        
+        <!-- Editable Description Area -->
+        <div class="modal-field"><strong>Issue Description:</strong></div>
+        <textarea id="modalDesc" style="width: 100%; height: 100px; padding: 10px; border: 1px solid var(--border-color); border-radius: 4px; box-sizing: border-box; font-family: inherit; resize: vertical; background: #f1f5f9; margin-bottom: 15px;"></textarea>
+        
+        <!-- Save Action -->
+        <button id="saveDescBtn" style="width: auto; padding: 8px 20px; float: right;">Save Changes</button>
+        <div style="clear: both;"></div>
+    </div>
+</div>
+
+<script>
+    const defaultTickets = [
+        { id: "LPS-101", customer: "Mineola", job: "Repair / Maintenance", model: "Sharp MX-8081", desc: "Main motor gear slip.", priority: "Medium", status: "Closed" },
+        { id: "LPS-102", customer: "Mineola", job: "Repair / Maintenance", model: "Lexmark XM1246", desc: "Ozone filter replenishment requirement.", priority: "Low", status: "Open" },
+        { id: "LPS-103", customer: "Levittown", job: "Installation", model: "Kyocera PA4000", desc: "Setup production wide format scanner.", priority: "Medium", status: "Closed" },
+        { id: "LPS-104", customer: "Seaford", job: "Installation", model: "Canon ImageRUNNER", desc: "Finish plotter alignment configuration.", priority: "Medium", status: "Closed" }
+    ];
+
+    let tickets = JSON.parse(localStorage.getItem('legends_tickets')) || defaultTickets;
+    let nextIdCounter = parseInt(localStorage.getItem('legends_ticket_counter')) || 105;
+    let currentEditingIndex = null; // Track which ticket is active in the modal
+
+    const ticketForm = document.getElementById('ticketForm');
+    const searchBar = document.getElementById('searchBar');
+    const tableBody = document.getElementById('ticketTableBody');
+
+    function renderTickets(filterText = '') {
+        tableBody.innerHTML = '';
+        const searchLower = filterText.toLowerCase();
+
+        tickets.forEach((ticket, index) => {
+            const ticketModelStr = ticket.model || 'N/A';
+            const matchesSearch = 
+                ticket.id.toLowerCase().includes(searchLower) ||
+                ticket.customer.toLowerCase().includes(searchLower) ||
+                ticket.job.toLowerCase().includes(searchLower) ||
+                ticketModelStr.toLowerCase().includes(searchLower) ||
+                ticket.status.toLowerCase().includes(searchLower) ||
+                ticket.priority.toLowerCase().includes(searchLower);
+
+            if (!matchesSearch) return;
+
+            let statusClass = 'status-open';
+            if (ticket.status === 'In Progress') statusClass = 'status-progress';
+            if (ticket.status === 'Closed') statusClass = 'status-closed';
+
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td><span class="ticket-id-link" onclick="openModal(${index})">${ticket.id}</span></td>
+                <td>${ticket.customer}</td>
+                <td>${ticket.job}</td>
+                <td>${ticketModelStr}</td>
+                <td>${ticket.priority}</td>
+                <td>
+                    <select onchange="updateStatus(${index}, this.value)" class="status-badge ${statusClass}">
+                        <option value="Open" ${ticket.status === 'Open' ? 'selected' : ''}>Open</option>
+                        <option value="In Progress" ${ticket.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
+                        <option value="Closed" ${ticket.status === 'Closed' ? 'selected' : ''}>Closed</option>
+                    </select>
+                </td>
+                <td><button class="delete-btn" onclick="deleteTicket(${index})">Delete</button></td>
+            `;
+            tableBody.appendChild(row);
+        });
+    }
+
+    // Modal Control Functions
+    function openModal(index) {
+        currentEditingIndex = index;
+        const ticket = tickets[index];
+        document.getElementById('modalTicketId').innerText = `Details for ${ticket.id}`;
+        document.getElementById('modalCustomer').innerText = ticket.customer;
+        document.getElementById('modalJob').innerText = ticket.job;
+        document.getElementById('modalModel').innerText = ticket.model || "N/A";
+        document.getElementById('modalPriority').innerText = ticket.priority;
+        document.getElementById('modalStatus').innerText = ticket.status;
+        document.getElementById('modalDesc').value = ticket.desc || "";
+        
+        document.getElementById('ticketModal').style.display = 'flex';
+    }
+
+    function closeModal() {
+        document.getElementById('ticketModal').style.display = 'none';
+        currentEditingIndex = null;
+    }
+
+    // Save description handler
+    document.getElementById('saveDescBtn').addEventListener('click', function() {
+        if (currentEditingIndex !== null) {
+            tickets[currentEditingIndex].desc = document.getElementById('modalDesc').value;
+            saveAndRefresh();
+            closeModal();
+        }
+    });
+
+    ticketForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const generatedId = `LPS-${nextIdCounter}`;
+        const newTicket = {
+            id: generatedId,
+            customer: document.getElementById('customerName').value,
+            job: document.getElementById('jobType').value,
+            model: document.getElementById('printerModel').value || "N/A", // Saved printer model data
+            desc: document.getElementById('issueDescription').value,
+            priority: document.getElementById('priority').value,
+            status: "Open"
+        };
+
+        tickets.push(newTicket);
+        nextIdCounter++;
+        
+        localStorage.setItem('legends_ticket_counter', nextIdCounter);
+        saveAndRefresh();
+        ticketForm.reset();
+    });
+
+    searchBar.addEventListener('input', function(e) {
+        renderTickets(e.target.value);
+    });
+
+    function updateStatus(index, newStatus) {
+        tickets[index].status = newStatus;
+        saveAndRefresh();
+    }
+
+    function deleteTicket(index) {
+        if(confirm("Are you sure you want to delete this ticket?")) {
+            tickets.splice(index, 1);
+            saveAndRefresh();
+        }
+    }
+
+    function saveAndRefresh() {
+        localStorage.setItem('legends_tickets', JSON.stringify(tickets));
+        renderTickets(searchBar.value);
+    }
+
+    renderTickets();
+</script>
+
+</body>
+</html>
